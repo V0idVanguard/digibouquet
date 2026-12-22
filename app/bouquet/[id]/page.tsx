@@ -1,171 +1,79 @@
-// app/bouquet/[id]/page.tsx
-import { supabase } from "@/lib/supabase"; // we'll make this below
-import Bouquet from "../../../components/bouquet/Bouquet";
-import Image from "next/image";
-import Link from "next/link";
-import type { Bouquet as BouquetType } from "@/types/bouquet";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import SiteHeader from "@/components/SiteHeader";
+import Unwrap from "@/components/bouquet/Unwrap";
+import { cleanBouquet } from "@/lib/bouquet-utils";
+import { flowersOnly } from "@/lib/keepsakes";
 import { parseBouquetFromShareToken } from "@/lib/share-token";
+import { supabase } from "@/lib/supabase";
 
-interface Params {
-  params: Promise<{
-    id: string;
-  }>;
-  searchParams: Promise<{
-    d?: string;
-    data?: string;
-  }>;
+interface Props {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ d?: string; data?: string }>;
 }
 
-const parseSharedBouquet = (
-  d?: string,
-  data?: string
-): BouquetType | null => {
-  try {
-    if (d) {
-      return parseBouquetFromShareToken(d);
+/** The first links carried plain JSON, sometimes encoded twice. */
+function parsePlain(data: string) {
+  for (const read of [() => data, () => decodeURIComponent(data)]) {
+    try {
+      return cleanBouquet(JSON.parse(read()));
+    } catch {
+      continue;
     }
-
-    if (data) {
-      const decoded = decodeURIComponent(data);
-      return JSON.parse(decoded) as BouquetType;
-    }
-
-    return null;
-  } catch {
-    return null;
   }
-};
+  return null;
+}
 
-export async function generateMetadata(props: Params): Promise<Metadata> {
-  const params = await props.params;
-  const searchParams = await props.searchParams;
-  const { id } = params;
+const findRow = cache(async (id: string) => {
+  if (!supabase) return null;
+  const { data } = await supabase.from("bouquets").select().eq("id", id).maybeSingle();
+  return cleanBouquet(data);
+});
 
-  if (id === "shared") {
-    const sharedBouquet = parseSharedBouquet(searchParams.d, searchParams.data);
-    const sender = sharedBouquet?.letter?.sender?.trim();
-    return {
-      title: sender ? `digibouquet from ${sender}` : "digibouquet",
-    };
-  }
+async function load({ params, searchParams }: Props) {
+  const { id } = await params;
+  if (id !== "shared") return findRow(id);
+  const { d, data } = await searchParams;
+  if (typeof d === "string") return parseBouquetFromShareToken(d);
+  return typeof data === "string" ? parsePlain(data) : null;
+}
 
-  if (!supabase) {
-    return { title: "digibouquet" };
-  }
-
-  const { data } = await supabase
-    .from("bouquets")
-    .select("letter")
-    .eq("id", id)
-    .single();
-
-  const sender = data?.letter?.sender?.trim();
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const bouquet = await load(props);
+  // A letter is between two people: keep it out of search results.
+  const robots = { index: false, follow: false };
+  if (!bouquet) return { title: "Digibouquet", robots };
+  const sender = bouquet.letter.sender.trim();
+  const title = sender ? `A bouquet from ${sender}` : "A bouquet for you";
+  const names = new URLSearchParams({
+    d: flowersOnly(bouquet),
+    to: bouquet.letter.recipient.replace(/[\s,]+$/, ""),
+    from: sender,
+  });
+  const image = `/card?${names}`;
   return {
-    title: sender ? `digibouquet from ${sender}` : "digibouquet",
+    title,
+    description: "Open it to unwrap the flowers.",
+    robots,
+    openGraph: {
+      title,
+      description: "Open it to unwrap the flowers.",
+      type: "website",
+      siteName: "Digibouquet",
+      images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: "A bouquet of drawn flowers with a paper tag" }],
+    },
+    twitter: { card: "summary_large_image", images: [image] },
   };
 }
 
-export default async function BouquetPage(props: Params) {
-  const params = await props.params;
-  const searchParams = await props.searchParams;
-  const { id } = params;
-
-  if (id === "shared") {
-    const sharedBouquet = parseSharedBouquet(searchParams.d, searchParams.data);
-    if (!sharedBouquet) {
-      return <div>Invalid shared bouquet link.</div>;
-    }
-
-    return (
-      <div
-        className="text-center p-6 min-h-screen"
-        style={{
-          backgroundImage: `linear-gradient(180deg, ${
-            sharedBouquet.letter?.cardColor || "#F9F9EE"
-          } 0%, #ffffff 100%)`,
-        }}
-      >
-        <Link href="/">
-          <Image
-            src="/digibouquet.png"
-            alt="digibouquet"
-            width={200}
-            height={80}
-            className="object-cover mx-auto my-10"
-            priority
-          />
-        </Link>
-        <h2 className="text-3xl md:text-4xl font-dmserif mb-12 tracking-wide normal-case">
-          {sharedBouquet.letter?.title?.trim() || "Hi, I made this bouquet for you!"}
-        </h2>
-        <Bouquet bouquet={sharedBouquet} />
-        <p className="text-sm text-gray-500">
-          made with digibouquet, a tool by{" "}
-          <Link
-            href="https://x.com/pau_wee_"
-            className="text-sm underline text-gray-500 mt-2"
-          >
-            @pau_wee_
-          </Link>
-        </p>
-        <Link href="/" className="text-sm underline text-gray-500 mt-2">
-          make a bouquet now!
-        </Link>
-      </div>
-    );
-  }
-
-  if (!supabase) {
-    return <div>Supabase is not configured.</div>;
-  }
-
-  const { data, error } = await supabase
-    .from("bouquets")
-    .select()
-    .eq("id", id)
-    .single();
-
-  if (error || !data) {
-    return <div>404 - Bouquet not found</div>;
-  }
-
+export default async function BouquetPage(props: Props) {
+  const bouquet = await load(props);
+  if (!bouquet) notFound();
   return (
-    <div
-      className="text-center p-6 min-h-screen"
-      style={{
-        backgroundImage: `linear-gradient(180deg, ${
-          data.letter?.cardColor || "#F9F9EE"
-        } 0%, #ffffff 100%)`,
-      }}
-    >
-      {/* Logo/Branding */}
-      <Link href="/">
-        <Image
-          src="/digibouquet.png"
-          alt="digibouquet"
-          width={200}
-          height={80}
-          className="object-cover mx-auto my-10"
-          priority
-        />
-      </Link>
-      <h2 className="text-3xl md:text-4xl font-dmserif mb-12 tracking-wide normal-case">
-        {data.letter?.title?.trim() || "Hi, I made this bouquet for you!"}
-      </h2>
-      <Bouquet bouquet={data} />
-      <p className="text-sm text-gray-500">
-        made with digibouquet, a tool by{" "}
-        <Link
-          href="https://x.com/pau_wee_"
-          className="text-sm underline text-gray-500 mt-2"
-        >
-          @pau_wee_
-        </Link>
-      </p>
-      <Link href="/" className="text-sm underline text-gray-500 mt-2">
-        make a bouquet now!
-      </Link>
-    </div>
+    <>
+      <SiteHeader />
+      <Unwrap bouquet={bouquet} />
+    </>
   );
 }

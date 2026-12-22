@@ -1,14 +1,18 @@
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    // ignoreDuringBuilds: true,
+  outputFileTracingIncludes: {
+    "/card": ["./public/art/color/**/*", "./public/art/mono/**/*", "./public/art/stems/**/*", "./assets/fonts/newsreader.ttf"],
   },
-  typescript: {
-    // ignoreBuildErrors: true,
+  async headers() {
+    return [
+      {
+        source: "/art/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" },
+        ],
+      },
+    ];
   },
-  images: {},
 };
-
 
 export default nextConfig;

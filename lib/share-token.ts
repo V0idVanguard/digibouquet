@@ -1,4 +1,5 @@
-import type { Bouquet as BouquetType } from "@/types/bouquet";
+import { cleanBouquet } from "@/lib/bouquet-utils";
+import type { Bouquet as BouquetType, Spot } from "@/types/bouquet";
 
 type ShareLetter = {
   t?: string;
@@ -10,6 +11,8 @@ type ShareLetter = {
   p?: "auto" | "youtube" | "spotify" | "soundcloud";
   c?: string;
   fo?: string;
+  w?: string;
+  xy?: Spot[];
 };
 
 type SharePayload = {
@@ -68,6 +71,8 @@ export const serializeBouquetToShareToken = (bouquet: BouquetType) => {
       p: bouquet.letter.songPlatform || "auto",
       c: bouquet.letter.cardColor || "",
       fo: bouquet.letter.font || "",
+      w: bouquet.letter.wrap,
+      xy: bouquet.letter.layout,
     },
     g: bouquet.greenery,
     ts: bouquet.timestamp,
@@ -85,7 +90,7 @@ export const parseBouquetFromShareToken = (
     const decoded = fromBase64Url(token);
     const payload = JSON.parse(decoded) as SharePayload;
 
-    return {
+    return cleanBouquet({
       mode: payload.m,
       flowers: payload.f.map((flower) => ({ id: flower.i, count: flower.c })),
       letter: {
@@ -98,12 +103,14 @@ export const parseBouquetFromShareToken = (
         songPlatform: payload.l.p || "auto",
         cardColor: payload.l.c || "",
         font: payload.l.fo || "",
+        wrap: payload.l.w,
+        layout: payload.l.xy,
       },
       greenery: payload.g,
       timestamp: payload.ts,
       flowerOrder: payload.o || [],
       font: payload.fn || undefined,
-    };
+    });
   } catch {
     return null;
   }

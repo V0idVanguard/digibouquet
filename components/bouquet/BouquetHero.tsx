@@ -3,7 +3,6 @@ import Image from "next/image";
 interface BouquetHeroProps {
   mode: string;
   greenery: number;
-  replaceSunflowerWithLily?: boolean;
 }
 
 const placements = [
@@ -27,18 +26,11 @@ const placements = [
 export default function BouquetHero({
   mode,
   greenery,
-  replaceSunflowerWithLily = false,
 }: BouquetHeroProps) {
-  const renderedPlacements = replaceSunflowerWithLily
-    ? placements.map((flower) =>
-        flower.name === "sunflower" ? { ...flower, name: "lily" } : flower
-      )
-    : placements;
-
   return (
     <div className="relative mx-auto w-[92vw] max-w-[720px] h-[560px] sm:h-[720px] animate-bouquet-rise">
       <Image
-        src={`/${mode}/bush/bush-${greenery + 1}.png`}
+        src={`/art/${mode}/bush-${greenery + 1}.webp`}
         alt="bush background"
         width={600}
         height={500}
@@ -46,19 +38,10 @@ export default function BouquetHero({
         priority
       />
 
-      <Image
-        src={`/${mode}/bush/bush-${greenery + 1}-top.png`}
-        alt="leafy background"
-        width={600}
-        height={500}
-        className="absolute left-1/2 top-[46%] z-[2] -translate-x-1/2 -translate-y-1/2 opacity-85 scale-[1.15]"
-        priority
-      />
-
-      {renderedPlacements.map((flower, index) => (
+      {placements.map((flower, index) => (
         <Image
           key={`${flower.name}-${flower.left}-${flower.top}`}
-          src={`/${mode}/flowers/${flower.name}.png`}
+          src={`/art/${mode}/${flower.name}.webp`}
           alt={flower.name}
           width={flower.size}
           height={flower.size}
@@ -73,15 +56,6 @@ export default function BouquetHero({
           priority
         />
       ))}
-
-      <Image
-        src={`/${mode}/bush/bush-${greenery + 1}-top.png`}
-        alt="leafy foreground"
-        width={600}
-        height={500}
-        className="absolute left-1/2 top-[55%] z-20 -translate-x-1/2 -translate-y-1/2 opacity-92 scale-[1.2]"
-        priority
-      />
     </div>
   );
 }

@@ -1,6 +1,5 @@
-"use client";
-
-import Bouquet from "@/components/bouquet/Bouquet";
+import type { Metadata } from "next";
+import Card from "@/components/bouquet/Card";
 import BouquetHero from "@/components/bouquet/BouquetHero";
 import BouquetMusicPlayer from "@/components/bouquet/BouquetMusicPlayer";
 
@@ -35,27 +34,14 @@ const letterMessage = (
   </>
 );
 
-const bouquet = {
-  mode: "color",
-  flowers: [
-    { id: 2, count: 2 },
-    { id: 11, count: 2 },
-    { id: 12, count: 2 },
-    { id: 2, count: 2 },
-    { id: 8, count: 1 },
-    { id: 5, count: 1 },
-  ],
-  letter: {
-    sender: "Him",
-    recipient: "You",
-    message: letterMessage,
-    font: "playfair",
-  },
-  greenery: 2,
-  timestamp: Date.now(),
-  flowerOrder: [],
+const letter = {
+  sender: "Him",
+  recipient: "You",
+  message: letterMessage,
   font: "playfair",
 };
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function LovePage() {
   return (
@@ -70,17 +56,14 @@ export default function LovePage() {
 
         <div className="flex flex-col items-center gap-2 relative">
           <div className="pointer-events-none absolute left-1/2 top-[10%] z-[5] w-[125vw] max-w-[700px] aspect-square -translate-x-1/2 -translate-y rounded-full bg-[#d7e8ff]" />
-          <div className="-mb-43 sm:-mb-36 relative z-20 -translate-x--5">
-            <BouquetHero
-              mode={bouquet.mode}
-              greenery={bouquet.greenery}
-            />
+          <div className="-mb-32 sm:-mb-30 relative z-20 -translate-x--5">
+            <BouquetHero mode="color" greenery={2} />
           </div>
-          <div className="relative z-10 animate-card-rise">
-            <Bouquet bouquet={bouquet} hideFlowers />
+          <div className="relative z-10 animate-card-rise -rotate-2">
+            <Card letter={letter} />
           </div>
           <div className="text-center mt-7">
-            <BouquetMusicPlayer songUrl={songUrl} songPlatform="youtube" />
+            <BouquetMusicPlayer songUrl={songUrl} />
             <p className="mt-3 text-xs text-gray-600">
               Baby, if audio doesn't play, tap the play button or open it on{" "}
               <a

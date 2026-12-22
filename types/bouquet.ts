@@ -1,23 +1,24 @@
-import { Dispatch, SetStateAction } from "react";
 import type { ReactNode } from "react";
+import type { SongPlatform } from "@/lib/music-utils";
 
-// Full flower data structure (from data source)
+export type Mode = "color" | "mono";
+
 export interface Flower {
   id: number;
   name: string;
   meaning: string;
   birthMonth: string;
   size: "small" | "medium" | "large";
-  color?: string;
 }
 
-// Individual flower type in the bouquet
 export interface BouquetFlower {
   id: number;
   count: number;
 }
 
-// Letter/card data attached to the bouquet
+/** A hand-placed position in stage units, or null to sit in its usual place. */
+export type Spot = [number, number] | null;
+
 export interface BouquetLetter {
   sender: string;
   recipient: string;
@@ -25,14 +26,17 @@ export interface BouquetLetter {
   title?: string;
   songTitle?: string;
   songUrl?: string;
-  songPlatform?: "auto" | "youtube" | "spotify" | "soundcloud";
+  songPlatform?: SongPlatform;
   cardColor?: string;
   font?: string;
+  /** Wrapping paper and hand-placed flowers live here because the database
+   *  stores the letter as JSON, so no new columns are needed. */
+  wrap?: string;
+  layout?: Spot[];
 }
 
-// Main bouquet data structure
 export interface Bouquet {
-  mode: string;
+  mode: Mode;
   flowers: BouquetFlower[];
   letter: BouquetLetter;
   timestamp: number;
@@ -41,17 +45,9 @@ export interface Bouquet {
   font?: string;
 }
 
-// Type for the setBouquet function passed to components
-export type SetBouquet = Dispatch<SetStateAction<Bouquet>>;
-
-// Props type for components that receive bouquet and setBouquet
-export interface BouquetProps {
-  bouquet: Bouquet;
-  setBouquet: SetBouquet;
-}
-
-// Props type for components that only receive bouquet (read-only)
-export interface BouquetReadOnlyProps {
-  bouquet: Bouquet;
-  hideFlowers?: boolean;
+/** One flower in the bunch while it is being made. */
+export interface Stem {
+  key: string;
+  id: number;
+  spot: Spot;
 }

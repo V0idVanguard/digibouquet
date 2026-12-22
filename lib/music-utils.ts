@@ -9,15 +9,21 @@ const YOUTUBE_HOSTS = new Set([
   "youtube.com",
   "www.youtube.com",
   "m.youtube.com",
+  "music.youtube.com",
   "youtu.be",
   "www.youtu.be",
 ]);
 
 const SPOTIFY_HOSTS = new Set(["open.spotify.com", "play.spotify.com"]);
 
-const SOUNDCLOUD_HOSTS = new Set(["soundcloud.com", "www.soundcloud.com"]);
+const SOUNDCLOUD_HOSTS = new Set([
+  "soundcloud.com",
+  "www.soundcloud.com",
+  "m.soundcloud.com",
+  "on.soundcloud.com",
+]);
 
-const normalizeUrl = (value: string) => {
+export const normalizeUrl = (value: string) => {
   const trimmed = value.trim();
   if (!trimmed) return "";
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
@@ -48,7 +54,7 @@ const getYouTubeId = (url: URL) => {
 
 const toYouTubeEmbed = (url: URL): MusicEmbed | null => {
   const videoId = getYouTubeId(url);
-  if (!videoId) return null;
+  if (!/^[\w-]{6,20}$/.test(videoId)) return null;
 
   return {
     embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`,
@@ -57,11 +63,14 @@ const toYouTubeEmbed = (url: URL): MusicEmbed | null => {
 };
 
 const toSpotifyEmbed = (url: URL): MusicEmbed | null => {
-  const segments = url.pathname.split("/").filter(Boolean);
+  // Links shared from the app carry a locale: /intl-fr/track/…
+  const segments = url.pathname
+    .split("/")
+    .filter((part) => part && !part.startsWith("intl-"));
   const type = segments[0];
   const id = segments[1];
 
-  if (!id || !["track", "album", "playlist", "episode"].includes(type)) {
+  if (!/^\w+$/.test(id ?? "") || !["track", "album", "playlist", "episode"].includes(type)) {
     return null;
   }
 
@@ -79,8 +88,7 @@ const toSoundCloudEmbed = (url: URL): MusicEmbed => ({
 });
 
 export const getMusicEmbed = (
-  rawUrl?: string,
-  preferredPlatform: SongPlatform = "auto"
+  rawUrl?: string
 ): MusicEmbed | null => {
   if (!rawUrl) return null;
 
@@ -92,18 +100,6 @@ export const getMusicEmbed = (
     url = new URL(normalized);
   } catch {
     return null;
-  }
-
-  if (preferredPlatform === "youtube") {
-    return toYouTubeEmbed(url);
-  }
-
-  if (preferredPlatform === "spotify") {
-    return toSpotifyEmbed(url);
-  }
-
-  if (preferredPlatform === "soundcloud") {
-    return toSoundCloudEmbed(url);
   }
 
   if (YOUTUBE_HOSTS.has(url.hostname)) {

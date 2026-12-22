@@ -1,61 +1,57 @@
-import type React from "react";
-import "../styles/globals.css";
-import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import type { Metadata, Viewport } from "next";
 import {
   Crimson_Text,
   DM_Serif_Display,
+  Hanken_Grotesk,
   Martian_Mono,
+  Newsreader,
+  Nothing_You_Could_Do,
   Playfair_Display,
 } from "next/font/google";
+import "../styles/globals.css";
 
-const martianMono = Martian_Mono({
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-martian",
-});
+const newsreader = Newsreader({ subsets: ["latin"], axes: ["opsz"], variable: "--face-read" });
+const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--face-ui" });
 
-const playfair = Playfair_Display({
-  weight: ["400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
+// The card's own faces load only when a card uses them.
+const hand = Nothing_You_Could_Do({ weight: "400", subsets: ["latin"], variable: "--face-hand", preload: false });
+const martianMono = Martian_Mono({ subsets: ["latin"], variable: "--face-martian", preload: false });
+const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "italic"], variable: "--face-playfair", preload: false });
+const crimsonText = Crimson_Text({ weight: ["400", "600"], subsets: ["latin"], variable: "--face-crimson", preload: false });
+const dmSerif = DM_Serif_Display({ weight: "400", subsets: ["latin"], variable: "--face-dmserif", preload: false });
 
-const crimsonText = Crimson_Text({
-  weight: ["400", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-crimson",
-});
-
-const dmSerif = DM_Serif_Display({
-  weight: ["400"],
-  subsets: ["latin"],
-  variable: "--font-dmserif",
-});
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const description = "Create and share a digital flower bouquet.";
 
 export const metadata: Metadata = {
-  icons: {
-    icon: "/favicon.ico",
-  },
-  title: "digibouquet",
-  description: "create and share a digital flower bouquet",
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  title: "Digibouquet",
+  description,
+  icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
   openGraph: {
-    title: "digibouquet",
-    description: "create and share a digital flower bouquet",
-    images: ["https://digibouquet.vercel.app/metapreview.png"],
+    title: "Digibouquet",
+    description,
+    type: "website",
+    siteName: "Digibouquet",
+    images: [{ url: "/metapreview.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "A bed of drawn flowers under the Digibouquet name" }],
   },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = { themeColor: "#f5f5e8" };
+
+// The light on the page follows the visitor's clock. Set before paint so it never shifts.
+const light = `(function(){var h=new Date().getHours();document.documentElement.dataset.light=h>=5&&h<11?"morning":h>=17||h<5?"evening":"day"})()`;
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  const faces = [newsreader, hanken, hand, martianMono, playfair, crimsonText, dmSerif];
   return (
-    <html
-      lang="en"
-      className={`${martianMono.variable} ${playfair.variable} ${crimsonText.variable} ${dmSerif.variable}`}
-    >
-      <body className="font-martian">{children}</body>
+    <html lang="en" className={faces.map((face) => face.variable).join(" ")} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: light }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
