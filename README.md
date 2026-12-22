@@ -139,3 +139,9 @@ Originally created by [@pau_wee_](https://x.com/pau_wee_), forked and customized
 [@rushhiii](https://github.com/rushhiii). The tag on share images is set in
 [Newsreader](https://github.com/productiontype/Newsreader), under the
 [Open Font License](assets/fonts/OFL.txt).
+
+## Licence
+
+The code written for this version is under the [MIT License](LICENSE). The drawings
+and the remaining original code belong to their authors and are not covered.
+[NOTICE.md](NOTICE.md) lists what is and isn't included.
