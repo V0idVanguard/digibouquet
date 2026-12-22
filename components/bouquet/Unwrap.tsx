@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import BouquetMusicPlayer from "@/components/bouquet/BouquetMusicPlayer";
 import Card from "@/components/bouquet/Card";
 import Stage from "@/components/bouquet/Stage";
@@ -11,10 +11,30 @@ import type { Bouquet } from "@/types/bouquet";
 
 export default function Unwrap({ bouquet }: { bouquet: Bouquet }) {
   const [open, setOpen] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const wrappedAt = useRef<DOMRect | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const stems = useMemo(() => stemsFromBouquet(bouquet), [bouquet]);
   const { letter } = bouquet;
   const says = readBouquet(bouquet.flowers);
+
+  // On wide screens the bouquet moves aside for the letter. Let it glide there.
+  useLayoutEffect(() => {
+    const from = wrappedAt.current;
+    if (!open || !from || !stage.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = stage.current.getBoundingClientRect();
+    stage.current.animate(
+      [
+        {
+          transformOrigin: "0 0",
+          transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`,
+        },
+        { transformOrigin: "0 0", transform: "none" },
+      ],
+      { duration: 1100, easing: "cubic-bezier(.45,0,.15,1)" }
+    );
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -24,7 +44,7 @@ export default function Unwrap({ bouquet }: { bouquet: Bouquet }) {
 
   return (
     <main className="gift" data-open={open}>
-      <div className="gift-stage">
+      <div className="gift-stage" ref={stage}>
         <Stage
           stems={stems}
           mode={bouquet.mode}
@@ -33,7 +53,10 @@ export default function Unwrap({ bouquet }: { bouquet: Bouquet }) {
           state={open ? "open" : "closed"}
         />
         {!open && (
-          <button type="button" className="gift-open" onClick={() => setOpen(true)}>
+          <button type="button" className="gift-open" onClick={() => {
+              wrappedAt.current = stage.current?.getBoundingClientRect() ?? null;
+              setOpen(true);
+            }}>
             <span className="tag">
               <span className="tag-to">{letter.recipient ? `For ${letter.recipient.replace(/[\s,]+$/, "")}` : "For you"}</span>
               {letter.sender && <span className="tag-from">from {letter.sender}</span>}
