@@ -7,7 +7,6 @@ Pick flowers, wrap them, write a card, and send it all as a link.
 [![Live site](https://img.shields.io/badge/Live_site-open-9c1d38?style=for-the-badge&logo=vercel&logoColor=white&labelColor=1f4434)](https://digibouquet-rushhiii.vercel.app)
 [![Deploy status](https://img.shields.io/github/deployments/V0idVanguard/digibouquet/Production?style=for-the-badge&label=deploy&labelColor=1f4434&color=17362a)](https://github.com/V0idVanguard/digibouquet/deployments)
 [![Last commit](https://img.shields.io/github/last-commit/V0idVanguard/digibouquet?style=for-the-badge&labelColor=1f4434&color=17362a)](https://github.com/V0idVanguard/digibouquet/commits/main)
-
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-17362a?style=for-the-badge&logo=nextdotjs&logoColor=white&labelColor=1f4434)
 ![React 19](https://img.shields.io/badge/React-19-17362a?style=for-the-badge&logo=react&logoColor=61dafb&labelColor=1f4434)
 ![TypeScript 5](https://img.shields.io/badge/TypeScript-5-17362a?style=for-the-badge&logo=typescript&logoColor=6cb2f7&labelColor=1f4434)
